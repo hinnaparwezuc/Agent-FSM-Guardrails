@@ -1,3 +1,5 @@
+from typing import Optional
+
 from audit import AuditLogger
 from fsm import FSMGuardrail
 
@@ -5,9 +7,13 @@ from fsm import FSMGuardrail
 class GuardedAgent:
     """Agent wrapper that validates actions through an FSM guardrail."""
 
-    def __init__(self):
-        self.guardrail = FSMGuardrail()
-        self.audit = AuditLogger()
+    def __init__(
+        self,
+        config_path: Optional[str] = None,
+        log_path: str = "logs/audit.jsonl",
+    ):
+        self.guardrail = FSMGuardrail(config_path)
+        self.audit = AuditLogger(log_path)
 
     def request_transition(self, next_state: str) -> bool:
         """Attempt a state transition through the guardrail."""

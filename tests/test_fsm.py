@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from fsm import FSMGuardrail
@@ -54,3 +56,46 @@ def test_reset():
     fsm.reset()
 
     assert fsm.state == "start"
+
+
+def _write_config(tmp_path, config):
+    path = tmp_path / "workflow.json"
+    path.write_text(json.dumps(config), encoding="utf-8")
+    return str(path)
+
+
+def test_custom_config_path(tmp_path):
+    path = _write_config(
+        tmp_path,
+        {"initial_state": "a", "states": {"a": ["b"], "b": []}},
+    )
+
+    fsm = FSMGuardrail(path)
+    fsm.transition("b")
+
+    assert fsm.state == "b"
+
+
+def test_undefined_transition_target_rejected(tmp_path):
+    path = _write_config(
+        tmp_path,
+        {"initial_state": "start", "states": {"start": ["exectue"]}},
+    )
+
+    with pytest.raises(ValueError, match="exectue"):
+        FSMGuardrail(path)
+
+
+def test_undefined_initial_state_rejected(tmp_path):
+    path = _write_config(
+        tmp_path,
+        {"initial_state": "missing", "states": {"start": []}},
+    )
+
+    with pytest.raises(ValueError, match="missing"):
+        FSMGuardrail(path)
+
+
+def test_missing_config_file_rejected(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        FSMGuardrail(str(tmp_path / "nope.json"))

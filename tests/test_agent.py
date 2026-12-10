@@ -1,0 +1,74 @@
+import json
+
+from agent import GuardedAgent
+
+
+def _read_events(log_file):
+    with log_file.open("r", encoding="utf-8") as file:
+        return [json.loads(line) for line in file]
+
+
+def test_allowed_transition_updates_state_and_logs(tmp_path):
+    log_file = tmp_path / "audit.jsonl"
+    agent = GuardedAgent(log_path=str(log_file))
+
+    assert agent.request_transition("plan") is True
+    assert agent.guardrail.state == "plan"
+
+    events = _read_events(log_file)
+    assert len(events) == 1
+    assert events[0]["from_state"] == "start"
+    assert events[0]["to_state"] == "plan"
+    assert events[0]["allowed"] is True
+
+
+def test_blocked_transition_keeps_state_and_logs(tmp_path):
+    log_file = tmp_path / "audit.jsonl"
+    agent = GuardedAgent(log_path=str(log_file))
+
+    assert agent.request_transition("complete") is False
+    assert agent.guardrail.state == "start"
+
+    events = _read_events(log_file)
+    assert len(events) == 1
+    assert events[0]["from_state"] == "start"
+    assert events[0]["to_state"] == "complete"
+    assert events[0]["allowed"] is False
+
+
+def test_cannot_skip_verification(tmp_path):
+    log_file = tmp_path / "audit.jsonl"
+    agent = GuardedAgent(log_path=str(log_file))
+
+    agent.request_transition("plan")
+    agent.request_transition("execute")
+
+    assert agent.request_transition("complete") is False
+    assert agent.guardrail.state == "execute"
+
+
+def test_full_workflow_logs_every_attempt(tmp_path):
+    log_file = tmp_path / "audit.jsonl"
+    agent = GuardedAgent(log_path=str(log_file))
+
+    for state in ["plan", "execute", "complete", "verify", "complete"]:
+        agent.request_transition(state)
+
+    assert agent.guardrail.state == "complete"
+    assert [e["allowed"] for e in _read_events(log_file)] == [
+        True, True, False, True, True,
+    ]
+
+
+def test_custom_config_path(tmp_path):
+    config = tmp_path / "workflow.json"
+    config.write_text(
+        json.dumps({"initial_state": "a", "states": {"a": ["b"], "b": []}}),
+        encoding="utf-8",
+    )
+    agent = GuardedAgent(
+        config_path=str(config), log_path=str(tmp_path / "audit.jsonl")
+    )
+
+    assert agent.request_transition("b") is True
+    assert agent.request_transition("a") is False

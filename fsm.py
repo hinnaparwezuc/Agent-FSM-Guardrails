@@ -52,6 +52,16 @@ class FSMGuardrail:
                 "is not defined in workflow states."
             )
 
+        # Every transition target must itself be a defined state, so a typo
+        # in the config fails loudly instead of creating an unreachable path.
+        for state, allowed_states in self.transitions.items():
+            undefined = allowed_states - self.transitions.keys()
+            if undefined:
+                raise ValueError(
+                    f"State '{state}' has transitions to undefined "
+                    f"state(s): {', '.join(sorted(undefined))}"
+                )
+
     def can_transition(self, next_state: str) -> bool:
         """Return whether the requested transition is allowed."""
         return next_state in self.transitions.get(self.state, set())
