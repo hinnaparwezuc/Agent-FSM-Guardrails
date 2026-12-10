@@ -1,4 +1,10 @@
-from agent import GuardedAgent
+import sys
+from pathlib import Path
+
+# Make the repo root importable when run as `python examples/demo.py`.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from agent import GuardedAgent  # noqa: E402
 
 
 def main():

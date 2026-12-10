@@ -1,13 +1,19 @@
 import json
 from pathlib import Path
-from typing import Dict, Set
+from typing import Dict, Optional, Set
+
+# Default workflow, resolved relative to this file so it loads from any
+# working directory.
+DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent / "config" / "workflow.json"
 
 
 class FSMGuardrail:
     """Validates agent workflow transitions using a configurable FSM."""
 
-    def __init__(self, config_path: str = "config/workflow.json"):
-        self.config_path = Path(config_path)
+    def __init__(self, config_path: Optional[str] = None):
+        self.config_path = (
+            Path(config_path) if config_path is not None else DEFAULT_CONFIG_PATH
+        )
 
         self.initial_state: str
         self.transitions: Dict[str, Set[str]]
