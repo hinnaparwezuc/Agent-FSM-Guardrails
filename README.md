@@ -1,55 +1,43 @@
 # Agent FSM Guardrails
 
-A finite-state-machine (FSM) validation layer for constraining AI agent workflows through deterministic state transitions.
+[![Tests](https://github.com/hinnaparwezuc/Agent-FSM-Guardrails/actions/workflows/tests.yml/badge.svg)](https://github.com/hinnaparwezuc/Agent-FSM-Guardrails/actions/workflows/tests.yml)
 
-> **Status:** Early development — the core FSM structure, transition validation, configuration, tests, and demo workflow are currently being built and refined.
+A finite-state-machine (FSM) guardrail that keeps AI agents on a defined workflow.
+The agent proposes the next step; the guardrail decides whether it is allowed.
 
-## Problem
+## Why
 
-LLM-based agents can behave unpredictably, including skipping required workflow steps or attempting actions outside an expected sequence.
-
-This project explores using a deterministic finite-state machine as a guardrail between an agent's proposed action and its execution.
-
-Instead of allowing an agent to directly control workflow state, proposed transitions are checked against a predefined set of allowed transitions.
-
-## Concept
-
-A workflow may define a sequence such as:
+LLM agents can skip required steps or act out of order. Instead of letting the
+agent control workflow state directly, every proposed transition is checked
+against a fixed set of allowed transitions, and every attempt is logged.
 
 ```text
 START → PLAN → EXECUTE → VERIFY → COMPLETE
 ```
 
-Each state lists the states it may move to next. An agent sitting in
-`EXECUTE` that proposes `COMPLETE` is rejected, because `VERIFY` cannot be
-skipped. Every attempt, allowed or blocked, is written to an audit log.
+An agent in `EXECUTE` that tries to jump to `COMPLETE` is blocked, because
+`VERIFY` cannot be skipped.
 
-## Project Layout
+## Features
 
-```text
-fsm.py                 FSMGuardrail: loads the workflow and validates transitions
-agent.py               GuardedAgent: routes proposed transitions through the guardrail
-audit.py               AuditLogger: appends transition events to a JSONL file
-config/workflow.json   Default workflow definition
-examples/demo.py       Runnable demo
-tests/                 pytest suite
-docs/architecture.md   Design notes
-```
+- Workflows defined in JSON, with no code changes needed
+- Config validated on load (undefined states and typos fail loudly)
+- Blocked transitions leave the state unchanged
+- Every attempt, allowed or blocked, recorded in a JSONL audit log
+- Terminal-state detection and logged resets
+- Tested with pytest on every push via GitHub Actions
 
-## Requirements
+## Quick Start
 
-- Python 3.8+
-- `pytest` (only to run the tests)
-
-## Usage
-
-Run the demo:
+Requires Python 3.10+.
 
 ```bash
+git clone https://github.com/hinnaparwezuc/Agent-FSM-Guardrails.git
+cd Agent-FSM-Guardrails
 python examples/demo.py
 ```
 
-Expected output:
+Output:
 
 ```text
 Agent FSM Guardrails Demo
@@ -61,22 +49,34 @@ ALLOWED: execute -> verify
 ALLOWED: verify -> complete
 ```
 
-Each attempt is appended to `logs/audit.jsonl` in the current working directory.
-
-Use the guardrail directly:
+## Usage
 
 ```python
-from fsm import FSMGuardrail
+from agent import GuardedAgent
 
-fsm = FSMGuardrail()              # loads config/workflow.json
-fsm.can_transition("plan")        # True
-fsm.transition("plan")            # state is now "plan"
-fsm.transition("complete")        # raises ValueError
+agent = GuardedAgent()                 # default workflow, logs to logs/audit.jsonl
+
+agent.request_transition("plan")       # True
+agent.request_transition("complete")   # False: blocked and logged
+agent.guardrail.state                  # "plan"
+agent.guardrail.is_terminal()          # False
+agent.reset()                          # back to "start", recorded in the log
 ```
 
-To use a different workflow, pass its path: `FSMGuardrail("path/to/workflow.json")`.
+Options:
+
+```python
+GuardedAgent(config_path="my_workflow.json", log_path="my_logs/audit.jsonl")
+```
+
+Messages go through Python's `logging` module. `BLOCKED` warnings show by
+default; to also see `ALLOWED` and `RESET`, call
+`logging.basicConfig(level=logging.INFO)`.
 
 ## Workflow Configuration
+
+Each state lists the states it may move to next. States with an empty list are
+terminal.
 
 ```json
 {
@@ -92,19 +92,38 @@ To use a different workflow, pass its path: `FSMGuardrail("path/to/workflow.json
 }
 ```
 
-States with an empty list are terminal.
+## Audit Log
+
+Each attempt is one JSON line:
+
+```json
+{"timestamp": "2026-01-01T12:00:00+00:00", "from_state": "execute", "to_state": "complete", "allowed": false, "reason": "Transition not permitted by workflow configuration"}
+```
+
+## Project Layout
+
+```text
+fsm.py                 FSMGuardrail: loads the workflow and validates transitions
+agent.py               GuardedAgent: routes proposed transitions through the guardrail
+audit.py               AuditLogger: appends transition events to a JSONL file
+config/workflow.json   Default workflow
+examples/demo.py       Runnable demo
+tests/                 pytest suite
+docs/architecture.md   Design notes
+```
 
 ## Running Tests
 
 ```bash
+pip install pytest
 pytest
 ```
 
 ## Roadmap
 
-Planned features (see [docs/architecture.md](docs/architecture.md) for details):
-
-- action-level permissions
-- configurable failure states
+- Action-level permissions
+- Configurable failure states
 - LLM agent integration
-- structured transition events
+- Structured transition events
+
+See [docs/architecture.md](docs/architecture.md) for details.
