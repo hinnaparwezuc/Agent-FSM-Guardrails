@@ -1,3 +1,4 @@
+import logging
 import sys
 from pathlib import Path
 
@@ -8,6 +9,9 @@ from agent import GuardedAgent  # noqa: E402
 
 
 def main():
+    # Show the agent's ALLOWED/BLOCKED messages on the console.
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+
     agent = GuardedAgent()
 
     print("Agent FSM Guardrails Demo\n")

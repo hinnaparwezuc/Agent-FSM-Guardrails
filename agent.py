@@ -1,7 +1,10 @@
+import logging
 from typing import Optional
 
 from audit import AuditLogger
 from fsm import FSMGuardrail
+
+logger = logging.getLogger(__name__)
 
 
 class GuardedAgent:
@@ -28,9 +31,7 @@ class GuardedAgent:
                 reason="Transition not permitted by workflow configuration",
             )
 
-            print(
-                f"BLOCKED: {previous_state} -> {next_state}"
-            )
+            logger.warning("BLOCKED: %s -> %s", previous_state, next_state)
 
             return False
 
@@ -43,8 +44,6 @@ class GuardedAgent:
             reason="Transition permitted by workflow configuration",
         )
 
-        print(
-            f"ALLOWED: {previous_state} -> {next_state}"
-        )
+        logger.info("ALLOWED: %s -> %s", previous_state, next_state)
 
         return True

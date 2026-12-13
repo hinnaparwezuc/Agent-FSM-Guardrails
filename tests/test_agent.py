@@ -72,3 +72,14 @@ def test_custom_config_path(tmp_path):
 
     assert agent.request_transition("b") is True
     assert agent.request_transition("a") is False
+
+
+def test_blocked_transition_logs_warning(tmp_path, caplog):
+    agent = GuardedAgent(log_path=str(tmp_path / "audit.jsonl"))
+
+    with caplog.at_level("INFO", logger="agent"):
+        agent.request_transition("plan")
+        agent.request_transition("complete")
+
+    assert [r.levelname for r in caplog.records] == ["INFO", "WARNING"]
+    assert caplog.records[1].getMessage() == "BLOCKED: plan -> complete"
