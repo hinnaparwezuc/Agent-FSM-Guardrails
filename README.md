@@ -16,13 +16,15 @@ START → PLAN → EXECUTE → VERIFY → COMPLETE
 ```
 
 An agent in `EXECUTE` that tries to jump to `COMPLETE` is blocked, because
-`VERIFY` cannot be skipped.
+`VERIFY` cannot be skipped. Each state can also limit which actions the agent
+may take, so an agent that is still planning cannot write files.
 
 ## Features
 
 - Workflows defined in JSON, with no code changes needed
 - Config validated on load (undefined states and typos fail loudly)
 - Blocked transitions leave the state unchanged
+- Per-state action permissions (e.g. `write_file` only in `execute`)
 - Every attempt, allowed or blocked, recorded in a JSONL audit log
 - Transition limit to stop runaway loops
 - Transition history, terminal-state detection and logged resets
@@ -45,7 +47,10 @@ Output:
 Agent FSM Guardrails Demo
 
 ALLOWED: start -> plan
+ALLOWED: action search in plan
+BLOCKED: action write_file in plan
 ALLOWED: plan -> execute
+ALLOWED: action write_file in execute
 BLOCKED: execute -> complete
 ALLOWED: execute -> verify
 ALLOWED: verify -> complete
@@ -61,6 +66,8 @@ agent = GuardedAgent()                 # default workflow, logs to logs/audit.js
 agent.request_transition("plan")       # True
 agent.request_transition("complete")   # False: blocked and logged
 agent.guardrail.state                  # "plan"
+agent.request_action("search")         # True: allowed while planning
+agent.request_action("write_file")     # False: blocked and logged
 agent.guardrail.is_terminal()          # False
 agent.history                          # ["start", "plan"]
 agent.reset()                          # back to "start", recorded in the log
@@ -73,14 +80,17 @@ GuardedAgent(config_path="my_workflow.json", log_path="my_logs/audit.jsonl")
 ```
 
 Messages go through Python's `logging` module. `BLOCKED` warnings show by
-default; to also see `ALLOWED` and `RESET`, call
+default; to also see `ALLOWED` and `RESET` messages, call
 `logging.basicConfig(level=logging.INFO)`.
 
 ## Workflow Configuration
 
 Each state lists the states it may move to next. States with an empty list are
-terminal. `max_transitions` (optional) stops runaway loops such as
-`verify → execute → verify → …`.
+terminal. Both other sections are optional:
+
+- `max_transitions` stops runaway loops such as `verify → execute → verify → …`.
+- `actions` lists what the agent may do in each state. States not listed may
+  do nothing. Leave the section out to allow every action.
 
 ```json
 {
@@ -93,6 +103,11 @@ terminal. `max_transitions` (optional) stops runaway loops such as
     "verify": ["execute", "complete", "blocked"],
     "complete": [],
     "blocked": []
+  },
+  "actions": {
+    "plan": ["read_file", "search"],
+    "execute": ["read_file", "write_file", "run_command"],
+    "verify": ["read_file", "run_tests"]
   }
 }
 ```
@@ -125,10 +140,12 @@ python -m fsm diagram                  # print the default workflow as Mermaid
 
 ## Audit Log
 
-Each attempt is one JSON line:
+Each attempt is one JSON line in `logs/audit.jsonl`, labelled `transition` or
+`action`:
 
 ```json
-{"timestamp": "2026-01-01T12:00:00+00:00", "from_state": "execute", "to_state": "complete", "allowed": false, "reason": "Transition not permitted by workflow configuration"}
+{"timestamp": "2026-01-01T12:00:00+00:00", "event": "transition", "from_state": "execute", "to_state": "complete", "allowed": false, "reason": "Transition not permitted by workflow configuration"}
+{"timestamp": "2026-01-01T12:00:01+00:00", "event": "action", "state": "plan", "action": "write_file", "allowed": false, "reason": "Action not permitted in current state"}
 ```
 
 ## Project Layout
@@ -153,10 +170,8 @@ ruff check .
 
 ## Roadmap
 
-- Action-level permissions
 - Configurable failure states
 - LLM agent integration
-- Structured transition events
 
 See [docs/architecture.md](docs/architecture.md) for details.
 

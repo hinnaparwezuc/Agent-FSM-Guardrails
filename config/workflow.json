@@ -8,5 +8,10 @@
     "verify": ["execute", "complete", "blocked"],
     "complete": [],
     "blocked": []
+  },
+  "actions": {
+    "plan": ["read_file", "search"],
+    "execute": ["read_file", "write_file", "run_command"],
+    "verify": ["read_file", "run_tests"]
   }
 }

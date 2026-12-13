@@ -20,6 +20,7 @@ class FSMGuardrail:
         self.initial_state: str
         self.transitions: Dict[str, Set[str]]
         self.max_transitions: Optional[int]
+        self.actions: Optional[Dict[str, Set[str]]]
 
         self._load_config()
 
@@ -87,6 +88,35 @@ class FSMGuardrail:
                     f"state(s): {', '.join(sorted(undefined))}"
                 )
 
+        self._load_actions(config.get("actions"))
+
+    def _load_actions(self, actions: object) -> None:
+        """Load optional per-state action permissions.
+
+        Without an "actions" section, actions are not restricted. With one,
+        a state may only perform the actions listed for it.
+        """
+
+        if actions is None:
+            self.actions = None
+            return
+
+        if not isinstance(actions, dict):
+            raise ValueError("'actions' must map states to lists of actions.")
+
+        self.actions = {}
+        for state, allowed_actions in actions.items():
+            if state not in self.transitions:
+                raise ValueError(
+                    f"Actions defined for undefined state '{state}'."
+                )
+            if not isinstance(allowed_actions, list):
+                raise ValueError(
+                    f"Actions for state '{state}' must be a list, "
+                    f"got {type(allowed_actions).__name__}."
+                )
+            self.actions[state] = set(allowed_actions)
+
     @property
     def transition_count(self) -> int:
         """Number of transitions made since start or the last reset."""
@@ -104,6 +134,12 @@ class FSMGuardrail:
         if self.limit_reached():
             return False
         return next_state in self.transitions.get(self.state, set())
+
+    def can_perform(self, action: str) -> bool:
+        """Return whether the current state permits the given action."""
+        if self.actions is None:
+            return True
+        return action in self.actions.get(self.state, set())
 
     def transition(self, next_state: str) -> None:
         """Move to the next state when the transition is valid."""

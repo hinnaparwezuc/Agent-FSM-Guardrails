@@ -128,3 +128,26 @@ def test_limit_reached_is_logged_with_reason(tmp_path):
     assert agent.request_transition("a") is False
 
     assert _read_events(log_file)[-1]["reason"] == "Transition limit reached"
+
+
+def test_request_action_allowed_and_blocked_are_logged(tmp_path):
+    log_file = tmp_path / "audit.jsonl"
+    agent = GuardedAgent(log_path=str(log_file))
+    agent.request_transition("plan")
+
+    assert agent.request_action("search") is True
+    assert agent.request_action("write_file") is False
+
+    events = _read_events(log_file)[1:]
+    assert [e["event"] for e in events] == ["action", "action"]
+    assert [e["allowed"] for e in events] == [True, False]
+    assert events[1]["state"] == "plan"
+    assert events[1]["action"] == "write_file"
+
+
+def test_transition_events_are_labelled(tmp_path):
+    log_file = tmp_path / "audit.jsonl"
+    agent = GuardedAgent(log_path=str(log_file))
+    agent.request_transition("plan")
+
+    assert _read_events(log_file)[0]["event"] == "transition"

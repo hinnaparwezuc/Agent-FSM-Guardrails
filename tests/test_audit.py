@@ -44,3 +44,19 @@ def test_blocked_transition_is_recorded(tmp_path):
     assert event["allowed"] is False
     assert event["from_state"] == "execute"
     assert event["to_state"] == "complete"
+
+
+def test_audit_logger_records_action(tmp_path):
+    log_file = tmp_path / "audit.jsonl"
+
+    AuditLogger(str(log_file)).log_action(
+        state="plan", action="write_file", allowed=False, reason="Not allowed"
+    )
+
+    with log_file.open("r", encoding="utf-8") as file:
+        event = json.loads(file.readline())
+
+    assert event["event"] == "action"
+    assert event["state"] == "plan"
+    assert event["action"] == "write_file"
+    assert event["allowed"] is False

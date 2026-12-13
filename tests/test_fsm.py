@@ -246,3 +246,56 @@ def test_cli_check_bad_json(tmp_path, capsys):
 def test_cli_diagram(capsys):
     assert main(["diagram"]) == 0
     assert capsys.readouterr().out.startswith("stateDiagram-v2")
+
+
+def test_actions_limited_by_state():
+    fsm = FSMGuardrail()
+    fsm.transition("plan")
+
+    assert fsm.can_perform("search")
+    assert not fsm.can_perform("write_file")
+
+    fsm.transition("execute")
+    assert fsm.can_perform("write_file")
+
+
+def test_state_without_actions_allows_none():
+    fsm = FSMGuardrail()  # "start" has no actions listed
+
+    assert not fsm.can_perform("read_file")
+
+
+def test_actions_unrestricted_without_actions_section(tmp_path):
+    path = _write_config(
+        tmp_path, {"initial_state": "a", "states": {"a": []}}
+    )
+
+    assert FSMGuardrail(path).can_perform("anything")
+
+
+def test_actions_for_undefined_state_rejected(tmp_path):
+    path = _write_config(
+        tmp_path,
+        {
+            "initial_state": "a",
+            "states": {"a": []},
+            "actions": {"ghost": ["read_file"]},
+        },
+    )
+
+    with pytest.raises(ValueError, match="ghost"):
+        FSMGuardrail(path)
+
+
+def test_non_list_actions_rejected(tmp_path):
+    path = _write_config(
+        tmp_path,
+        {
+            "initial_state": "a",
+            "states": {"a": []},
+            "actions": {"a": "read_file"},
+        },
+    )
+
+    with pytest.raises(ValueError, match="must be a list"):
+        FSMGuardrail(path)

@@ -17,7 +17,13 @@ def main():
     print("Agent FSM Guardrails Demo\n")
 
     agent.request_transition("plan")
+    agent.request_action("search")
+
+    # Invalid: no writing files while still planning.
+    agent.request_action("write_file")
+
     agent.request_transition("execute")
+    agent.request_action("write_file")
 
     # Invalid: verification cannot be skipped.
     agent.request_transition("complete")

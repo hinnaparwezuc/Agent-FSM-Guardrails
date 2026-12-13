@@ -44,7 +44,21 @@ and every transition target must itself be a defined state.
 
 Every attempted transition, allowed or blocked, is appended to a JSONL audit
 log (`logs/audit.jsonl` by default) with a UTC timestamp, the from/to states,
-whether it was allowed, and the reason.
+whether it was allowed, and the reason. Each entry has an `event` field:
+`transition` or `action`.
+
+### Action Permissions
+
+A workflow may include an `actions` section listing which actions are
+permitted in each state. `GuardedAgent.request_action()` checks the current
+state's list and logs the result. Without an `actions` section, actions are
+not restricted.
+
+### Loop Limit
+
+An optional `max_transitions` setting caps the number of transitions since
+start or the last reset, so loops such as `verify -> execute -> verify` cannot
+run forever.
 
 ### Testing
 
@@ -62,10 +76,11 @@ Already implemented:
 
 - JSON-based workflow loading
 - transition audit logs
+- action-level permissions
+- structured transition and action events
+- transition limit and history
 
 Future versions will support:
 
-- action-level permissions
 - configurable failure states
 - LLM agent integration
-- structured transition events

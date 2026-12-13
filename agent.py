@@ -58,6 +58,30 @@ class GuardedAgent:
 
         return True
 
+    def request_action(self, action: str) -> bool:
+        """Check whether the agent may perform an action in its current state."""
+
+        state = self.guardrail.state
+        allowed = self.guardrail.can_perform(action)
+
+        self.audit.log_action(
+            state=state,
+            action=action,
+            allowed=allowed,
+            reason=(
+                "Action permitted in current state"
+                if allowed
+                else "Action not permitted in current state"
+            ),
+        )
+
+        if allowed:
+            logger.info("ALLOWED: action %s in %s", action, state)
+        else:
+            logger.warning("BLOCKED: action %s in %s", action, state)
+
+        return allowed
+
     def reset(self) -> None:
         """Reset the workflow to its initial state and record it."""
 
