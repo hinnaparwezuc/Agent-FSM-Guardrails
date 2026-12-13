@@ -32,9 +32,19 @@ because verification cannot be skipped.
 
 ### Workflow Configuration
 
-Workflow definitions are stored separately from agent logic so that
-different state machines can eventually be configured without modifying
-the core validation engine.
+Workflow definitions live in JSON (`config/workflow.json` by default), separate
+from agent logic, so different state machines can be configured without
+modifying the core validation engine. A custom file can be passed to
+`FSMGuardrail` or `GuardedAgent` via `config_path`.
+
+On load, the configuration is validated: the initial state must be defined,
+and every transition target must itself be a defined state.
+
+### Audit Logging
+
+Every attempted transition, allowed or blocked, is appended to a JSONL audit
+log (`logs/audit.jsonl` by default) with a UTC timestamp, the from/to states,
+whether it was allowed, and the reason.
 
 ### Testing
 
@@ -48,10 +58,13 @@ Automated tests verify:
 
 ## Planned Architecture
 
-Future versions will support:
+Already implemented:
 
 - JSON-based workflow loading
 - transition audit logs
+
+Future versions will support:
+
 - action-level permissions
 - configurable failure states
 - LLM agent integration
