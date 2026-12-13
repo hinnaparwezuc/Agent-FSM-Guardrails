@@ -1,6 +1,8 @@
+import argparse
 import json
+import sys
 from pathlib import Path
-from typing import Dict, Optional, Set
+from typing import Dict, List, Optional, Set
 
 # Default workflow, resolved relative to this file so it loads from any
 # working directory.
@@ -141,3 +143,46 @@ class FSMGuardrail:
                 lines.append(f"    {state} --> [*]")
 
         return "\n".join(lines)
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    """Command-line entry point: check a workflow file or print its diagram."""
+
+    parser = argparse.ArgumentParser(
+        prog="python -m fsm",
+        description="Check a workflow configuration or print its diagram.",
+    )
+    subcommands = parser.add_subparsers(dest="command", required=True)
+
+    check = subcommands.add_parser("check", help="validate a workflow file")
+    check.add_argument("config", help="path to a workflow JSON file")
+
+    diagram = subcommands.add_parser("diagram", help="print a Mermaid diagram")
+    diagram.add_argument(
+        "config", nargs="?", default=None,
+        help="path to a workflow JSON file (default: config/workflow.json)",
+    )
+
+    args = parser.parse_args(argv)
+
+    try:
+        fsm = FSMGuardrail(args.config)
+    except (FileNotFoundError, ValueError) as error:
+        print(f"INVALID: {error}", file=sys.stderr)
+        return 1
+
+    if args.command == "check":
+        terminal = sorted(s for s, nxt in fsm.transitions.items() if not nxt)
+        print(
+            f"OK: {len(fsm.transitions)} states, "
+            f"initial state '{fsm.initial_state}', "
+            f"terminal: {', '.join(terminal) or 'none'}"
+        )
+    else:
+        print(fsm.to_mermaid())
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

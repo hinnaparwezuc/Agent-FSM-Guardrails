@@ -26,7 +26,7 @@ An agent in `EXECUTE` that tries to jump to `COMPLETE` is blocked, because
 - Every attempt, allowed or blocked, recorded in a JSONL audit log
 - Transition limit to stop runaway loops
 - Transition history, terminal-state detection and logged resets
-- Mermaid diagram export of any workflow
+- Mermaid diagram export and a command-line config checker
 - Tested with pytest on every push via GitHub Actions
 
 ## Quick Start
@@ -112,6 +112,15 @@ stateDiagram-v2
     verify --> execute
     complete --> [*]
     blocked --> [*]
+```
+
+## Command Line
+
+Run these from the project folder:
+
+```bash
+python -m fsm check my_workflow.json   # validate a workflow file
+python -m fsm diagram                  # print the default workflow as Mermaid
 ```
 
 ## Audit Log

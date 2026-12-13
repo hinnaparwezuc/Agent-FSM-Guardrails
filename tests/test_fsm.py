@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from fsm import FSMGuardrail
+from fsm import DEFAULT_CONFIG_PATH, FSMGuardrail, main
 
 
 def test_initial_state():
@@ -219,3 +219,30 @@ def test_to_mermaid(tmp_path):
         "    b --> [*]",
         "    c --> [*]",
     ])
+
+
+def test_cli_check_valid(capsys):
+    assert main(["check", str(DEFAULT_CONFIG_PATH)]) == 0
+    assert capsys.readouterr().out.startswith("OK: 6 states")
+
+
+def test_cli_check_invalid(tmp_path, capsys):
+    path = _write_config(
+        tmp_path, {"initial_state": "start", "states": {"start": ["nope"]}}
+    )
+
+    assert main(["check", path]) == 1
+    assert "INVALID" in capsys.readouterr().err
+
+
+def test_cli_check_bad_json(tmp_path, capsys):
+    path = tmp_path / "broken.json"
+    path.write_text("{not json", encoding="utf-8")
+
+    assert main(["check", str(path)]) == 1
+    assert "INVALID" in capsys.readouterr().err
+
+
+def test_cli_diagram(capsys):
+    assert main(["diagram"]) == 0
+    assert capsys.readouterr().out.startswith("stateDiagram-v2")
