@@ -127,3 +127,7 @@ pytest
 - Structured transition events
 
 See [docs/architecture.md](docs/architecture.md) for details.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
