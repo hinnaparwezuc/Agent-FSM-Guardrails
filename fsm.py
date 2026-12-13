@@ -41,6 +41,15 @@ class FSMGuardrail:
 
         self.initial_state = config["initial_state"]
 
+        # Each state must map to a list of next states. A bare string such as
+        # "plan" would otherwise be split into single letters by set().
+        for state, allowed_states in config["states"].items():
+            if not isinstance(allowed_states, list):
+                raise ValueError(
+                    f"Transitions for state '{state}' must be a list, "
+                    f"got {type(allowed_states).__name__}."
+                )
+
         self.transitions = {
             state: set(allowed_states)
             for state, allowed_states in config["states"].items()

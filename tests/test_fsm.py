@@ -99,3 +99,13 @@ def test_undefined_initial_state_rejected(tmp_path):
 def test_missing_config_file_rejected(tmp_path):
     with pytest.raises(FileNotFoundError):
         FSMGuardrail(str(tmp_path / "nope.json"))
+
+
+def test_non_list_transitions_rejected(tmp_path):
+    path = _write_config(
+        tmp_path,
+        {"initial_state": "start", "states": {"start": "plan", "plan": []}},
+    )
+
+    with pytest.raises(ValueError, match="must be a list"):
+        FSMGuardrail(path)
