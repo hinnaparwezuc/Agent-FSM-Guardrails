@@ -97,7 +97,7 @@ States with an empty list are terminal.
 ## Running Tests
 
 ```bash
-python -m pytest
+pytest
 ```
 
 ## Roadmap
