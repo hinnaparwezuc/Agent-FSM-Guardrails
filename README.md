@@ -24,7 +24,9 @@ An agent in `EXECUTE` that tries to jump to `COMPLETE` is blocked, because
 - Config validated on load (undefined states and typos fail loudly)
 - Blocked transitions leave the state unchanged
 - Every attempt, allowed or blocked, recorded in a JSONL audit log
-- Terminal-state detection and logged resets
+- Transition limit to stop runaway loops
+- Transition history, terminal-state detection and logged resets
+- Mermaid diagram export of any workflow
 - Tested with pytest on every push via GitHub Actions
 
 ## Quick Start
@@ -60,6 +62,7 @@ agent.request_transition("plan")       # True
 agent.request_transition("complete")   # False: blocked and logged
 agent.guardrail.state                  # "plan"
 agent.guardrail.is_terminal()          # False
+agent.history                          # ["start", "plan"]
 agent.reset()                          # back to "start", recorded in the log
 ```
 
@@ -76,11 +79,13 @@ default; to also see `ALLOWED` and `RESET`, call
 ## Workflow Configuration
 
 Each state lists the states it may move to next. States with an empty list are
-terminal.
+terminal. `max_transitions` (optional) stops runaway loops such as
+`verify → execute → verify → …`.
 
 ```json
 {
   "initial_state": "start",
+  "max_transitions": 20,
   "states": {
     "start": ["plan"],
     "plan": ["execute", "blocked"],
@@ -90,6 +95,23 @@ terminal.
     "blocked": []
   }
 }
+```
+
+The default workflow as a diagram (generated with `FSMGuardrail().to_mermaid()`):
+
+```mermaid
+stateDiagram-v2
+    [*] --> start
+    start --> plan
+    plan --> blocked
+    plan --> execute
+    execute --> blocked
+    execute --> verify
+    verify --> blocked
+    verify --> complete
+    verify --> execute
+    complete --> [*]
+    blocked --> [*]
 ```
 
 ## Audit Log

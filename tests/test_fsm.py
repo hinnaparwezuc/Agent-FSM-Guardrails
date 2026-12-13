@@ -203,3 +203,19 @@ def test_invalid_max_transitions_rejected(tmp_path, bad_value):
 
     with pytest.raises(ValueError, match="max_transitions"):
         FSMGuardrail(_write_config(tmp_path, config))
+
+
+def test_to_mermaid(tmp_path):
+    path = _write_config(
+        tmp_path,
+        {"initial_state": "a", "states": {"a": ["c", "b"], "b": [], "c": []}},
+    )
+
+    assert FSMGuardrail(path).to_mermaid() == "\n".join([
+        "stateDiagram-v2",
+        "    [*] --> a",
+        "    a --> b",
+        "    a --> c",
+        "    b --> [*]",
+        "    c --> [*]",
+    ])

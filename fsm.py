@@ -128,3 +128,16 @@ class FSMGuardrail:
     def is_terminal(self) -> bool:
         """Return whether the current state has no outgoing transitions."""
         return not self.transitions[self.state]
+
+    def to_mermaid(self) -> str:
+        """Return the workflow as a Mermaid state diagram."""
+
+        lines = ["stateDiagram-v2", f"    [*] --> {self.initial_state}"]
+
+        for state, allowed_states in self.transitions.items():
+            for next_state in sorted(allowed_states):
+                lines.append(f"    {state} --> {next_state}")
+            if not allowed_states:
+                lines.append(f"    {state} --> [*]")
+
+        return "\n".join(lines)
