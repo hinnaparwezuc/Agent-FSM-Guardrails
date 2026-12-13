@@ -83,3 +83,19 @@ def test_blocked_transition_logs_warning(tmp_path, caplog):
 
     assert [r.levelname for r in caplog.records] == ["INFO", "WARNING"]
     assert caplog.records[1].getMessage() == "BLOCKED: plan -> complete"
+
+
+def test_reset_returns_to_start_and_logs(tmp_path):
+    log_file = tmp_path / "audit.jsonl"
+    agent = GuardedAgent(log_path=str(log_file))
+
+    agent.request_transition("plan")
+    agent.reset()
+
+    assert agent.guardrail.state == "start"
+
+    events = _read_events(log_file)
+    assert len(events) == 2
+    assert events[1]["from_state"] == "plan"
+    assert events[1]["to_state"] == "start"
+    assert events[1]["reason"] == "Workflow reset"

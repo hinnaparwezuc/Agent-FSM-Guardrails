@@ -47,3 +47,18 @@ class GuardedAgent:
         logger.info("ALLOWED: %s -> %s", previous_state, next_state)
 
         return True
+
+    def reset(self) -> None:
+        """Reset the workflow to its initial state and record it."""
+
+        previous_state = self.guardrail.state
+        self.guardrail.reset()
+
+        self.audit.log_transition(
+            from_state=previous_state,
+            to_state=self.guardrail.state,
+            allowed=True,
+            reason="Workflow reset",
+        )
+
+        logger.info("RESET: %s -> %s", previous_state, self.guardrail.state)
