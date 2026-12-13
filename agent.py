@@ -29,11 +29,16 @@ class GuardedAgent:
         previous_state = self.guardrail.state
 
         if not self.guardrail.can_transition(next_state):
+            if self.guardrail.limit_reached():
+                reason = "Transition limit reached"
+            else:
+                reason = "Transition not permitted by workflow configuration"
+
             self.audit.log_transition(
                 from_state=previous_state,
                 to_state=next_state,
                 allowed=False,
-                reason="Transition not permitted by workflow configuration",
+                reason=reason,
             )
 
             logger.warning("BLOCKED: %s -> %s", previous_state, next_state)

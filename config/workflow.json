@@ -1,5 +1,6 @@
 {
   "initial_state": "start",
+  "max_transitions": 20,
   "states": {
     "start": ["plan"],
     "plan": ["execute", "blocked"],

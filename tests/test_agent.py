@@ -109,3 +109,22 @@ def test_agent_history(tmp_path):
     agent.request_transition("execute")
 
     assert agent.history == ["start", "plan", "execute"]
+
+
+def test_limit_reached_is_logged_with_reason(tmp_path):
+    config = tmp_path / "workflow.json"
+    config.write_text(
+        json.dumps({
+            "initial_state": "a",
+            "max_transitions": 1,
+            "states": {"a": ["b"], "b": ["a"]},
+        }),
+        encoding="utf-8",
+    )
+    log_file = tmp_path / "audit.jsonl"
+    agent = GuardedAgent(config_path=str(config), log_path=str(log_file))
+
+    assert agent.request_transition("b") is True
+    assert agent.request_transition("a") is False
+
+    assert _read_events(log_file)[-1]["reason"] == "Transition limit reached"

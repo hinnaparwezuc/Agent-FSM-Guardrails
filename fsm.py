@@ -17,6 +17,7 @@ class FSMGuardrail:
 
         self.initial_state: str
         self.transitions: Dict[str, Set[str]]
+        self.max_transitions: Optional[int]
 
         self._load_config()
 
@@ -43,6 +44,16 @@ class FSMGuardrail:
             )
 
         self.initial_state = config["initial_state"]
+
+        # Optional cap on transitions, so a workflow with a loop (such as
+        # verify -> execute -> verify) cannot run forever.
+        self.max_transitions = config.get("max_transitions")
+        if self.max_transitions is not None and (
+            isinstance(self.max_transitions, bool)
+            or not isinstance(self.max_transitions, int)
+            or self.max_transitions < 1
+        ):
+            raise ValueError("'max_transitions' must be a positive integer.")
 
         # Each state must map to a list of next states. A bare string such as
         # "plan" would otherwise be split into single letters by set().
@@ -74,12 +85,32 @@ class FSMGuardrail:
                     f"state(s): {', '.join(sorted(undefined))}"
                 )
 
+    @property
+    def transition_count(self) -> int:
+        """Number of transitions made since start or the last reset."""
+        return len(self.history) - 1
+
+    def limit_reached(self) -> bool:
+        """Return whether the configured transition limit has been reached."""
+        return (
+            self.max_transitions is not None
+            and self.transition_count >= self.max_transitions
+        )
+
     def can_transition(self, next_state: str) -> bool:
         """Return whether the requested transition is allowed."""
+        if self.limit_reached():
+            return False
         return next_state in self.transitions.get(self.state, set())
 
     def transition(self, next_state: str) -> None:
         """Move to the next state when the transition is valid."""
+
+        if self.limit_reached():
+            raise ValueError(
+                f"Transition limit reached ({self.max_transitions}): "
+                f"{self.state} -> {next_state}"
+            )
 
         if not self.can_transition(next_state):
             raise ValueError(

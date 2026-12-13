@@ -151,3 +151,55 @@ def test_reset_clears_history():
     fsm.reset()
 
     assert fsm.history == ["start"]
+
+
+LOOP_CONFIG = {
+    "initial_state": "execute",
+    "max_transitions": 3,
+    "states": {"execute": ["verify"], "verify": ["execute"]},
+}
+
+
+def test_transition_limit_stops_loop(tmp_path):
+    fsm = FSMGuardrail(_write_config(tmp_path, LOOP_CONFIG))
+
+    fsm.transition("verify")
+    fsm.transition("execute")
+    fsm.transition("verify")
+
+    assert fsm.limit_reached()
+    assert not fsm.can_transition("execute")
+    with pytest.raises(ValueError, match="limit reached"):
+        fsm.transition("execute")
+    assert fsm.state == "verify"
+
+
+def test_reset_clears_transition_limit(tmp_path):
+    fsm = FSMGuardrail(_write_config(tmp_path, LOOP_CONFIG))
+    for state in ["verify", "execute", "verify"]:
+        fsm.transition(state)
+
+    fsm.reset()
+
+    assert fsm.transition_count == 0
+    assert fsm.can_transition("verify")
+
+
+def test_no_limit_by_default(tmp_path):
+    config = {**LOOP_CONFIG}
+    del config["max_transitions"]
+    fsm = FSMGuardrail(_write_config(tmp_path, config))
+
+    for _ in range(50):
+        fsm.transition("verify")
+        fsm.transition("execute")
+
+    assert fsm.transition_count == 100
+
+
+@pytest.mark.parametrize("bad_value", [0, -1, "5", True, 2.5])
+def test_invalid_max_transitions_rejected(tmp_path, bad_value):
+    config = {**LOOP_CONFIG, "max_transitions": bad_value}
+
+    with pytest.raises(ValueError, match="max_transitions"):
+        FSMGuardrail(_write_config(tmp_path, config))
