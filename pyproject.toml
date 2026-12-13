@@ -1,3 +1,7 @@
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.ruff.lint]
+# Errors, pyflakes (unused imports/variables) and import sorting.
+select = ["E", "F", "I"]

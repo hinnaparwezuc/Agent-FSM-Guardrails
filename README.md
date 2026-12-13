@@ -27,7 +27,7 @@ An agent in `EXECUTE` that tries to jump to `COMPLETE` is blocked, because
 - Transition limit to stop runaway loops
 - Transition history, terminal-state detection and logged resets
 - Mermaid diagram export and a command-line config checker
-- Tested with pytest on every push via GitHub Actions
+- Tested with pytest and linted with ruff on every push via GitHub Actions
 
 ## Quick Start
 
@@ -146,8 +146,9 @@ docs/architecture.md   Design notes
 ## Running Tests
 
 ```bash
-pip install pytest
+pip install pytest ruff
 pytest
+ruff check .
 ```
 
 ## Roadmap
