@@ -102,4 +102,9 @@ pytest
 
 ## Roadmap
 
-See [docs/architecture.md](docs/architecture.md) for planned features.
+Planned features (see [docs/architecture.md](docs/architecture.md) for details):
+
+- action-level permissions
+- configurable failure states
+- LLM agent integration
+- structured transition events
