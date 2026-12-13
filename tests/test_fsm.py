@@ -126,3 +126,28 @@ def test_blocked_state_is_terminal():
     fsm.transition("blocked")
 
     assert fsm.is_terminal()
+
+
+def test_history_records_visited_states():
+    fsm = FSMGuardrail()
+    fsm.transition("plan")
+    fsm.transition("execute")
+
+    assert fsm.history == ["start", "plan", "execute"]
+
+
+def test_invalid_transition_not_added_to_history():
+    fsm = FSMGuardrail()
+
+    with pytest.raises(ValueError):
+        fsm.transition("complete")
+
+    assert fsm.history == ["start"]
+
+
+def test_reset_clears_history():
+    fsm = FSMGuardrail()
+    fsm.transition("plan")
+    fsm.reset()
+
+    assert fsm.history == ["start"]

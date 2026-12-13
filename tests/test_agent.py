@@ -99,3 +99,13 @@ def test_reset_returns_to_start_and_logs(tmp_path):
     assert events[1]["from_state"] == "plan"
     assert events[1]["to_state"] == "start"
     assert events[1]["reason"] == "Workflow reset"
+
+
+def test_agent_history(tmp_path):
+    agent = GuardedAgent(log_path=str(tmp_path / "audit.jsonl"))
+
+    agent.request_transition("plan")
+    agent.request_transition("complete")  # blocked, not recorded
+    agent.request_transition("execute")
+
+    assert agent.history == ["start", "plan", "execute"]

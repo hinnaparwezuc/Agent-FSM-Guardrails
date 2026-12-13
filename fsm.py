@@ -22,6 +22,9 @@ class FSMGuardrail:
 
         self.state = self.initial_state
 
+        # Every state visited since start or the last reset, in order.
+        self.history: list[str] = [self.initial_state]
+
     def _load_config(self) -> None:
         """Load states and allowed transitions from a JSON workflow."""
 
@@ -84,10 +87,12 @@ class FSMGuardrail:
             )
 
         self.state = next_state
+        self.history.append(next_state)
 
     def reset(self) -> None:
         """Reset the workflow to its configured initial state."""
         self.state = self.initial_state
+        self.history = [self.initial_state]
 
     def is_terminal(self) -> bool:
         """Return whether the current state has no outgoing transitions."""

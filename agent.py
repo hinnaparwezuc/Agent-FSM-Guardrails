@@ -18,6 +18,11 @@ class GuardedAgent:
         self.guardrail = FSMGuardrail(config_path)
         self.audit = AuditLogger(log_path)
 
+    @property
+    def history(self) -> list[str]:
+        """States visited so far, starting with the initial state."""
+        return list(self.guardrail.history)
+
     def request_transition(self, next_state: str) -> bool:
         """Attempt a state transition through the guardrail."""
 
