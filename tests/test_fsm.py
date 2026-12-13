@@ -109,3 +109,20 @@ def test_non_list_transitions_rejected(tmp_path):
 
     with pytest.raises(ValueError, match="must be a list"):
         FSMGuardrail(path)
+
+
+def test_is_terminal():
+    fsm = FSMGuardrail()
+    assert not fsm.is_terminal()
+
+    for state in ["plan", "execute", "verify", "complete"]:
+        fsm.transition(state)
+    assert fsm.is_terminal()
+
+
+def test_blocked_state_is_terminal():
+    fsm = FSMGuardrail()
+    fsm.transition("plan")
+    fsm.transition("blocked")
+
+    assert fsm.is_terminal()

@@ -88,3 +88,7 @@ class FSMGuardrail:
     def reset(self) -> None:
         """Reset the workflow to its configured initial state."""
         self.state = self.initial_state
+
+    def is_terminal(self) -> bool:
+        """Return whether the current state has no outgoing transitions."""
+        return not self.transitions[self.state]
